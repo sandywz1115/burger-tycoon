@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Burger Tycoon: Custom Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary-color: #FF5722;
+    --primary-hover: #E64A19;
+    --secondary-color: #FFD700;
+    --bg-color: #FFF3E0;
+    --text-color: #2C3E50;
+    --cabinet-bg: #5C3A21;
+    --shelf-wood: #8B5A2B;
+    --plate-color: #ECEFF1;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Outfit', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    background-image: radial-gradient(circle at center, #FFF8E1 0%, #FFE082 100%);
+  }
+
+  h1, h2, h3 {
+    font-family: 'Fredoka One', cursive;
+  }
+
+  /* Screens */
+  .screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    transition: opacity 0.5s ease;
+    opacity: 0;
+    pointer-events: none;
+    background-size: cover;
+    background-position: center;
+  }
+
+  .screen.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Start Screen */
+  #start-screen {
+    background-image: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url('https://images.unsplash.com/photo-1550547660-d9450f859349?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+    color: white;
+  }
+
+  #start-screen h1 {
+    font-size: 4.5rem;
+    text-shadow: 3px 3px 0px var(--primary-color), 6px 6px 0px var(--secondary-color);
+    margin-bottom: 0.5rem;
+    text-align: center;
+    letter-spacing: 2px;
+  }
+
+  #start-screen p {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 2rem;
+    color: #FFE082;
+    text-shadow: 1px 1px 4px rgba(0,0,0,0.5);
+  }
+
+  .btn {
+    padding: 18px 45px;
+    font-size: 2.2rem;
+    font-family: 'Fredoka One', cursive;
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 8px 0 #D84315;
+    transition: transform 0.1s, box-shadow 0.1s, background-color 0.2s;
+  }
+
+  .btn:hover {
+    background-color: var(--primary-hover);
+  }
+
+  .btn:active {
+    transform: translateY(6px);
+    box-shadow: 0 2px 0 #D84315;
+  }
+
+  /* Game Screen */
+  #game-screen {
+    background-color: #FFF9C4;
+    justify-content: flex-start;
+    background-image: radial-gradient(circle at 70% 30%, #FFFDE7 0%, #FFF9C4 100%);
+  }
+
+  .header {
+    width: 100%;
+    padding: 10px 30px;
+    background-color: var(--primary-color);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-sizing: border-box;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    z-index: 10;
+  }
+
+  .header h2 {
+    margin: 0;
+    font-size: 2rem;
+    letter-spacing: 1px;
+    text-shadow: 2px 2px 0px rgba(0,0,0,0.2);
+  }
+
+  .status-container {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .round-counter {
+    font-size: 1.5rem;
+    font-weight: 800;
+    background: rgba(0,0,0,0.2);
+    padding: 5px 15px;
+    border-radius: 20px;
+    color: var(--secondary-color);
+  }
+
+  .timer {
+    font-size: 2.2rem;
+    font-family: 'Fredoka One', cursive;
+    background: #263238;
+    padding: 5px 25px;
+    border-radius: 12px;
+    color: var(--secondary-color);
+    border: 3px solid #37474F;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+  }
+
+  /* Game Workspace */
+  .game-area {
+    display: flex;
+    width: 100%;
+    height: calc(100vh - 78px);
+    padding: 15px;
+    box-sizing: border-box;
+    gap: 15px;
+  }
+
+  /* Left Panel: Ingredient Tray Cabinet */
+  .prep-area {
+    flex: 1.2;
+    background: linear-gradient(135deg, var(--cabinet-bg), #3d2514);
+    border: 8px solid var(--shelf-wood);
+    border-radius: 24px;
+    padding: 15px;
+    box-sizing: border-box;
+    box-shadow: 0 12px 24px rgba(0,0,0,0.4), inset 0 0 30px rgba(0,0,0,0.6);
+    display: flex;
+    flex-direction: column;
+    transition: all 0.3s ease;
+    position: relative;
+  }
+
+  .prep-area.locked {
+    filter: grayscale(60%) brightness(0.7);
+    pointer-events: none;
+  }
+
+  .prep-area.unlocked {
+    animation: cabinetGlow 1.5s infinite alternate;
+  }
+
+  @keyframes cabinetGlow {
+    0% { box-shadow: 0 12px 24px rgba(0,0,0,0.4), 0 0 10px rgba(255, 215, 0, 0.2); }
+    100% { box-shadow: 0 12px 24px rgba(0,0,0,0.4), 0 0 25px rgba(255, 215, 0, 0.7); }
+  }
+
+  .cabinet-header {
+    text-align: center;
+    color: var(--secondary-color);
+    font-size: 1.6rem;
+    margin-top: 0;
+    margin-bottom: 15px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+    border-bottom: 3px dashed var(--shelf-wood);
+    padding-bottom: 8px;
+  }
+
+  .cabinet-banner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-5deg);
+    background: rgba(229, 57, 53, 0.95);
+    color: white;
+    padding: 15px 30px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.8rem;
+    border-radius: 12px;
+    border: 3px solid white;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+    z-index: 5;
+    pointer-events: none;
+    text-align: center;
+    transition: opacity 0.3s ease;
+    opacity: 1;
+  }
+
+  .prep-area.unlocked .cabinet-banner {
+    opacity: 0;
+  }
+
+  .ingredients-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 12px;
+    flex: 1;
+  }
+
+  .ingredient-card {
+    background: #FFFDE7;
+    border: 3px solid var(--shelf-wood);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px;
+    box-sizing: border-box;
+    cursor: grab;
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    position: relative;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+  }
+
+  .prep-area.unlocked .ingredient-card:hover {
+    transform: translateY(-5px) scale(1.03);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.4);
+    border-color: var(--secondary-color);
+  }
+
+  .prep-area.unlocked .ingredient-card:active {
+    cursor: grabbing;
+  }
+
+  .ingredient-img-wrapper {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .ingredient-img-wrapper img {
+    max-width: 90%;
+    max-height: 80px;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+
+  .ingredient-label {
+    background: var(--shelf-wood);
+    color: white;
+    width: 100%;
+    text-align: center;
+    padding: 3px 0;
+    font-size: 0.95rem;
+    font-weight: 800;
+    border-radius: 8px;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+  }
+
+  /* Right Panel: Burger Stacking & Counter */
+  .assembly-area {
+    flex: 1;
+    background: #F5F5F5;
+    border: 6px solid #B0BEC5;
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 20px 20px 40px;
+    box-sizing: border-box;
+    position: relative;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.05), 0 8px 16px rgba(0,0,0,0.1);
+    background-image: linear-gradient(rgba(255,255,255,0.7), rgba(255,255,255,0.7)), url('https://images.unsplash.com/photo-1595295333158-4742f28fbd85?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80');
+    background-size: cover;
+  }
+
+  .assembly-instructions {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    right: 20px;
+    background: rgba(255, 235, 59, 0.9);
+    border: 2px solid var(--secondary-color);
+    padding: 10px 15px;
+    border-radius: 12px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+    animation: pulseText 1.5s infinite alternate;
+  }
+
+  @keyframes pulseText {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.02); }
+  }
+
+  .drop-zone {
+    position: absolute;
+    bottom: 30px;
+    width: 90%;
+    height: 60%;
+    border: 3px dashed #B0BEC5;
+    border-radius: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    pointer-events: auto;
+    transition: all 0.3s;
+    z-index: 1;
+  }
+
+  .drop-zone.dragover {
+    background-color: rgba(76, 175, 80, 0.15);
+    border-color: #4CAF50;
+    box-shadow: 0 0 25px rgba(76, 175, 80, 0.4);
+  }
+
+  .plate {
+    width: 85%;
+    height: 25px;
+    background: radial-gradient(ellipse at center, #ECEFF1 0%, #CFD8DC 70%, #90A4AE 100%);
+    border-radius: 50%;
+    box-shadow: 0 12px 18px rgba(0,0,0,0.3);
+    position: relative;
+    z-index: 2;
+    border: 1px solid #B0BEC5;
+  }
+
+  .plate::after {
+    content: '';
+    position: absolute;
+    top: 4px; left: 5%;
+    width: 90%; height: 12px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 50%;
+  }
+
+  .burger-stack {
+    position: absolute;
+    bottom: 40px; /* Sits exactly on the plate */
+    width: 100%;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    z-index: 3;
+    pointer-events: none;
+    height: 100%;
+  }
+
+  .stacked-img {
+    position: absolute;
+    animation: dropIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+    mix-blend-mode: multiply;
+  }
+
+  @keyframes dropIn {
+    0% { transform: translateY(-400px) scale(0.5); opacity: 0; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  /* Modals */
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.75);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    backdrop-filter: blur(5px);
+  }
+  
+  .modal-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .modal-content {
+    background: white;
+    padding: 30px;
+    border-radius: 24px;
+    width: 90%;
+    max-width: 580px;
+    text-align: center;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+    transform: scale(0.8);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border: 8px solid var(--secondary-color);
+  }
+
+  .modal-overlay.active .modal-content {
+    transform: scale(1);
+  }
+
+  /* Quiz Question Custom Styling */
+  .listen-btn-container {
+    margin: 15px 0 20px;
+  }
+
+  .listen-btn {
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 10px 25px;
+    border-radius: 50px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #D84315;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+
+  .listen-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 #D84315;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+  }
+
+  .option-btn {
+    padding: 15px 10px;
+    font-size: 1.4rem;
+    font-weight: 800;
+    background: #ECEFF1;
+    border: 3px solid #CFD8DC;
+    border-radius: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Fredoka One', cursive;
+    color: #37474F;
+  }
+
+  .option-btn:hover {
+    background: #FFF9C4;
+    border-color: var(--secondary-color);
+    transform: scale(1.02);
+  }
+  
+  .option-btn.correct {
+    background: #4CAF50;
+    color: white;
+    border-color: #388E3C;
+    box-shadow: 0 0 15px rgba(76,175,80,0.4);
+  }
+  
+  .option-btn.wrong {
+    background: #F44336;
+    color: white;
+    border-color: #D32F2F;
+    animation: shake 0.4s;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+
+  /* Touch Drag Clone Element */
+  .touch-drag-clone {
+    position: fixed;
+    width: 100px;
+    height: 100px;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1.1);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.3);
+    border: 3px solid var(--secondary-color);
+    background: #FFFDE7;
+    border-radius: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .touch-drag-clone img {
+    max-width: 90%;
+    max-height: 80px;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+
+  /* Leaderboard Styles */
+  .name-input-group {
+    margin: 20px 0;
+  }
+
+  #player-name-input {
+    font-size: 1.6rem;
+    font-family: 'Fredoka One', cursive;
+    padding: 12px 20px;
+    width: 80%;
+    border: 3px solid var(--secondary-color);
+    border-radius: 15px;
+    outline: none;
+    text-align: center;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+  }
+  
+  #player-name-input:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 8px rgba(255, 87, 34, 0.4);
+  }
+
+  .leaderboard-list {
+    margin-top: 20px;
+    max-height: 280px;
+    overflow-y: auto;
+    text-align: left;
+    border-radius: 12px;
+    border: 1px solid #ECEFF1;
+  }
+
+  .leaderboard-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid #ECEFF1;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  .leaderboard-item:nth-child(1) { background: rgba(255, 215, 0, 0.15); color: #856404; font-weight: 800; border-left: 5px solid #FFD700; }
+  .leaderboard-item:nth-child(2) { background: rgba(192, 192, 192, 0.15); color: #495057; font-weight: 800; border-left: 5px solid #C0C0C0; }
+  .leaderboard-item:nth-child(3) { background: rgba(205, 127, 50, 0.15); color: #721C24; font-weight: 800; border-left: 5px solid #CD7F32; }
+
+  #submit-score-btn {
+    margin-top: 15px;
+  }
+
+  /* Responsive Design adjustments */
+  @media (max-width: 900px) {
+    .game-area {
+      flex-direction: column;
+      height: calc(100vh - 70px);
+    }
+    .prep-area {
+      flex: 1;
+      height: 48%;
+      border-width: 5px;
+      padding: 10px;
+    }
+    .ingredients-grid {
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .assembly-area {
+      flex: 1;
+      height: 48%;
+      padding: 15px 15px 25px;
+    }
+    .assembly-instructions {
+      top: 10px;
+      font-size: 0.95rem;
+      padding: 6px 12px;
+    }
+    .cabinet-header {
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+    }
+    .cabinet-banner {
+      font-size: 1.4rem;
+      padding: 10px 20px;
+    }
+    .ingredient-img-wrapper img {
+      max-height: 45px;
+    }
+    .ingredient-label {
+      font-size: 0.75rem;
+    }
+    #start-screen h1 { font-size: 3rem; }
+    #start-screen p { font-size: 1.2rem; }
+    .btn { padding: 12px 30px; font-size: 1.6rem; }
+  }
+
+  @media (max-width: 600px) {
+    .ingredients-grid {
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+    }
+    .options-grid {
+      grid-template-columns: 1fr;
+    }
+    .modal-content {
+      padding: 20px;
+    }
+    .listen-btn {
+      font-size: 1.1rem;
+      padding: 8px 18px;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div id="start-screen" class="screen active">
+    <h1>Burger Tycoon</h1>
+    <p>Answer quizzes correctly to drag ingredients & build your custom burger!</p>
+    <button id="start-btn" class="btn">Start Game</button>
+  </div>
+
+  <!-- Game Screen -->
+  <div id="game-screen" class="screen">
+    <div class="header">
+      <h2>Burger Tycoon: Speed Challenge</h2>
+      <div class="status-container">
+        <button id="finish-early-btn" class="btn" style="display:none; padding: 5px 15px; font-size: 1.2rem; background-color: #4CAF50; box-shadow: 0 4px 0 #388E3C; margin-right: 15px;">I am Done</button>
+        <div id="round-counter" class="round-counter">Round 1 / 12</div>
+        <div id="timer" class="timer">00:00:000</div>
+      </div>
+    </div>
+    
+    <div class="game-area">
+      <!-- Left Panel: Ingredient Tray Cabinet -->
+      <div class="prep-area locked" id="prep-area">
+        <h3 class="cabinet-header">📋 Ingredient Cabinet</h3>
+        <div id="cabinet-banner" class="cabinet-banner">🔒 Answer the quiz first!</div>
+        <div class="ingredients-grid" id="ingredients-grid">
+          <!-- Dynamically injected ingredients -->
+        </div>
+      </div>
+      
+      <!-- Right Panel: Assembly & Plate -->
+      <div class="assembly-area">
+        <div id="assembly-instructions" class="assembly-instructions">🔊 Listen to the audio and answer the question!</div>
+        <div class="drop-zone" id="drop-zone">
+          <div class="burger-stack" id="burger-stack"></div>
+          <div class="plate"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz Modal -->
+  <div id="quiz-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h2 style="margin:0 0 10px; font-size: 1.8rem; color: var(--primary-color);">👂 English Listening Challenge!</h2>
+      <div class="listen-btn-container">
+        <button id="listen-voice-btn" class="listen-btn">
+          <span>🔊 Play Voice Prompt</span>
+        </button>
+      </div>
+      <div class="options-grid" id="quiz-options">
+        <!-- Injected option buttons -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div id="leaderboard-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h1 style="color: var(--primary-color); margin: 0 0 10px;">🎉 Perfect Gourmet Burger!</h1>
+      <h2 id="final-time-display" style="font-size: 2.2rem; color: #2C3E50; margin: 10px 0 20px;">Time: 00:00:000</h2>
+      
+      <div id="input-section" class="name-input-group">
+        <p style="font-weight: 700; font-size: 1.2rem; margin-bottom: 10px;">Enter your name to join the Top 10:</p>
+        <input type="text" id="player-name-input" placeholder="Chef Name" maxlength="15" autocomplete="off">
+        <br>
+        <button id="submit-score-btn" class="btn" style="font-size: 1.3rem; padding: 12px 30px; margin-top: 15px;">Submit Score</button>
+      </div>
+      
+      <div id="leaderboard-section" style="display: none;">
+        <h2 style="color: var(--shelf-wood); border-bottom: 2px solid #ECEFF1; padding-bottom: 8px;">🏆 Fastest Chefs Top 10</h2>
+        <div class="leaderboard-list" id="leaderboard-list">
+            <!-- Leaderboard ranks injected -->
+        </div>
+        <button id="play-again-btn" class="btn" style="font-size: 1.3rem; padding: 10px 25px; margin-top: 20px;">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+  import { getDatabase, ref, set, get, child } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAj6aScRDZuIA10YVuoT2ivQUGsiqIMvHc",
+    authDomain: "burger-chef-7da20.firebaseapp.com",
+    databaseURL: "https://burger-chef-7da20-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "burger-chef-7da20",
+    storageBucket: "burger-chef-7da20.firebasestorage.app",
+    messagingSenderId: "280683002819",
+    appId: "1:280683002819:web:071b97450d9b806d7d5b76"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // --- Game Data: Quiz Questions (12 rounds) ---
+  const quizQuestions = [
+    { id: 'coffee', name: 'Coffee', voice: 'What is a hot, dark drink that wakes you up in the morning?', q: 'What is a hot, dark drink that wakes you up in the morning?', options: ['Coffee', 'Tea', 'Lemonade', 'Milk'], answer: 'Coffee' },
+    { id: 'pasta', name: 'Pasta', voice: 'What are long Italian noodles often eaten with tomato sauce?', q: 'What are long Italian noodles often eaten with tomato sauce?', options: ['Salad', 'Garlic Bread', 'Pasta', 'Steak'], answer: 'Pasta' },
+    { id: 'apple_pie', name: 'Apple Pie', voice: 'What is a sweet baked dessert filled with apples?', q: 'What is a sweet baked dessert filled with apples?', options: ['Cake', 'Apple Pie', 'Ice Cream', 'Cookie'], answer: 'Apple Pie' },
+    { id: 'ice_cream', name: 'Ice Cream', voice: 'What is a cold, sweet treat you can eat on a cone?', q: 'What is a cold, sweet treat you can eat on a cone?', options: ['Ice Cream', 'Cake', 'Juice', 'Pie'], answer: 'Ice Cream' },
+    { id: 'garlic_bread', name: 'Garlic Bread', voice: 'What is toasted bread with butter and a yummy garlic smell?', q: 'What is toasted bread with butter and a yummy garlic smell?', options: ['Garlic Bread', 'Buns', 'Pizza', 'Pasta'], answer: 'Garlic Bread' },
+    { id: 'fried_chicken', name: 'Fried Chicken', voice: 'What is crispy chicken that is fried in hot oil?', q: 'What is crispy chicken that is fried in hot oil?', options: ['Steak', 'Fish', 'Fried Chicken', 'Burger'], answer: 'Fried Chicken' },
+    { id: 'steak', name: 'Steak', voice: 'What is a big, thick piece of grilled meat, usually beef?', q: 'What is a big, thick piece of grilled meat, usually beef?', options: ['Steak', 'Salad', 'Bacon', 'Cheese'], answer: 'Steak' },
+    { id: 'salad', name: 'Salad', voice: 'What is a healthy dish made of green leaves and vegetables?', q: 'What is a healthy dish made of green leaves and vegetables?', options: ['Pizza', 'Soup', 'Salad', 'Tea'], answer: 'Salad' },
+    { id: 'pizza', name: 'Pizza', voice: 'What is a round flat bread with cheese and tomato sauce on top?', q: 'What is a round flat bread with cheese and tomato sauce on top?', options: ['Pasta', 'Pizza', 'Bread', 'Cake'], answer: 'Pizza' },
+    { id: 'cake', name: 'Cake', voice: 'What is a sweet dessert with frosting, often eaten on birthdays?', q: 'What is a sweet dessert with frosting, often eaten on birthdays?', options: ['Pie', 'Cake', 'Ice Cream', 'Apple'], answer: 'Cake' },
+    { id: 'tea', name: 'Tea', voice: 'What is a popular drink that is often mixed with milk and sweet boba pearls?', q: 'What is a popular drink that is often mixed with milk and sweet boba pearls?', options: ['Coffee', 'Water', 'Tea', 'Juice'], answer: 'Tea' },
+    { id: 'juice', name: 'Juice', voice: 'What is a sweet, fruity drink squeezed from oranges or apples?', q: 'What is a sweet, fruity drink squeezed from oranges or apples?', options: ['Juice', 'Milk', 'Soda', 'Coffee'], answer: 'Juice' }
+  ];
+
+  // --- Game Data: Selectable Ingredients (12 items) ---
+  const selectableIngredients = [
+    { id: 'buns', name: 'Buns', file: 'top_bun.png', height: 42, overlap: 20 },
+    { id: 'bacons', name: 'Bacons', file: 'bacon.png', height: 18, overlap: 10 },
+    { id: 'beef_patty', name: 'Beef patty', file: 'beef_patty.png', height: 28, overlap: 12 },
+    { id: 'tomato', name: 'Tomato', file: 'tomato.png', height: 18, overlap: 10 },
+    { id: 'jalapeno', name: 'Jalapeno', file: 'jalapeno.png', height: 15, overlap: 8 },
+    { id: 'chili_sauce', name: 'Chili sauce', file: 'chili_sauce.png', height: 12, overlap: 8 },
+    { id: 'bbq_sauce', name: 'BBQ sauce', file: 'bbq_sauce.png', height: 12, overlap: 8 },
+    { id: 'fried_chicken', name: 'Fried chicken', file: 'fried_chicken.png', height: 35, overlap: 14 },
+    { id: 'onions', name: 'Onions', file: 'onions.png', height: 16, overlap: 10 },
+    { id: 'purple_onions', name: 'Purple onions', file: 'purple_onions.png', height: 16, overlap: 10 },
+    { id: 'pickles', name: 'Pickles', file: 'pickles.png', height: 16, overlap: 10 },
+    { id: 'cheese', name: 'Cheese', file: 'cheese.png', height: 15, overlap: 8 }
+  ];
+
+  // --- Game State Variables ---
+  let shuffledQuizzes = [];
+  let currentRoundIndex = 0;
+  let isTrayUnlocked = false;
+  let burgerStack = []; // Array of { id, file, height }
+  let stackOffsetBottom = 0; // Cumulative stacking height in px
+
+  // Timer variables
+  let startTime = 0;
+  let timerInterval = null;
+  let finalTimeMs = 0;
+  let isTimerRunning = false;
+
+  // --- Audio Functions ---
+  // Preload voices
+  let availableVoices = [];
+  if ('speechSynthesis' in window) {
+    // Some browsers load voices asynchronously
+    window.speechSynthesis.onvoiceschanged = () => {
+      availableVoices = window.speechSynthesis.getVoices();
+    };
+  }
+
+  function speak(text) {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel(); // Stop any currently playing audio
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.9;
+      utterance.pitch = 1.1; // Slightly higher pitch for a friendlier voice
+
+      if (availableVoices.length === 0) {
+        availableVoices = window.speechSynthesis.getVoices();
+      }
+      
+      // Try to find a high-quality, natural female voice (like Samantha or Google US English)
+      let bestVoice = availableVoices.find(v => 
+        v.name.includes('Samantha') || 
+        v.name.includes('Google US English') || 
+        v.name.includes('Premium') || 
+        v.name.includes('Enhanced')
+      );
+      
+      // Fallback to any English female voice
+      if (!bestVoice) {
+         bestVoice = availableVoices.find(v => v.lang.startsWith('en') && (v.name.includes('Female') || v.name.includes('Zira') || v.name.includes('Karen')));
+      }
+      
+      if (bestVoice) {
+        utterance.voice = bestVoice;
+      }
+      
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  
+  function playSound(type) {
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    
+    if (type === 'dingSound') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1760, audioCtx.currentTime + 0.1);
+      gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      gainNode.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.05);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+      osc.start(audioCtx.currentTime);
+      osc.stop(audioCtx.currentTime + 0.5);
+    } else if (type === 'slapSound') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.15);
+      gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+      osc.start(audioCtx.currentTime);
+      osc.stop(audioCtx.currentTime + 0.15);
+    }
+  }
+
+  // --- Timer Functions ---
+  function formatTime(ms) {
+    let date = new Date(ms);
+    let m = date.getUTCMinutes().toString().padStart(2, '0');
+    let s = date.getUTCSeconds().toString().padStart(2, '0');
+    let milli = date.getUTCMilliseconds().toString().padStart(3, '0');
+    return `${m}:${s}:${milli}`;
+  }
+
+  function startTimer() {
+    if (isTimerRunning) return;
+    isTimerRunning = true;
+    startTime = Date.now();
+    timerInterval = setInterval(() => {
+      let elapsed = Date.now() - startTime;
+      document.getElementById('timer').innerText = formatTime(elapsed);
+    }, 10);
+  }
+
+  function stopTimer() {
+    if (!isTimerRunning) return;
+    isTimerRunning = false;
+    clearInterval(timerInterval);
+    finalTimeMs = Date.now() - startTime;
+    document.getElementById('timer').innerText = formatTime(finalTimeMs);
+    document.getElementById('final-time-display').innerText = `Time: ${formatTime(finalTimeMs)}`;
+  }
+
+  // --- Initialize Cabinet Tray ---
+  function renderCabinetTray() {
+    const grid = document.getElementById('ingredients-grid');
+    grid.innerHTML = '';
+    
+    selectableIngredients.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'ingredient-card';
+      card.id = `card-${item.id}`;
+      card.draggable = true;
+      card.dataset.ingredientId = item.id;
+      
+      const imgWrapper = document.createElement('div');
+      imgWrapper.className = 'ingredient-img-wrapper';
+      
+      const img = document.createElement('img');
+      img.src = `assets/${item.file}`;
+      img.alt = item.name;
+      imgWrapper.appendChild(img);
+      
+      const label = document.createElement('div');
+      label.className = 'ingredient-label';
+      label.innerText = item.name;
+      
+      card.appendChild(imgWrapper);
+      card.appendChild(label);
+      
+      // Standard Desktop Drag Start
+      card.addEventListener('dragstart', (e) => {
+        if (!isTrayUnlocked) {
+          e.preventDefault();
+          return;
+        }
+        e.dataTransfer.setData('text/plain', item.id);
+        card.style.opacity = '0.5';
+      });
+
+      card.addEventListener('dragend', () => {
+        card.style.opacity = '1';
+      });
+
+      // Mobile Touch Drag Polyfill
+      setupTouchDragging(card, item);
+
+      grid.appendChild(card);
+    });
+  }
+
+  // --- Mobile Touch Drag Simulation ---
+  let activeTouchClone = null;
+  
+  function setupTouchDragging(cardElement, itemData) {
+    cardElement.addEventListener('touchstart', (e) => {
+      if (!isTrayUnlocked) return;
+      // We only allow one touch drag active at a time
+      if (activeTouchClone) return;
+
+      const touch = e.touches[0];
+      
+      // Create visual clone for floating representation
+      activeTouchClone = document.createElement('div');
+      activeTouchClone.className = 'touch-drag-clone';
+      
+      const img = document.createElement('img');
+      img.src = `assets/${itemData.file}`;
+      activeTouchClone.appendChild(img);
+      
+      document.body.appendChild(activeTouchClone);
+      
+      // Initial position
+      activeTouchClone.style.left = touch.clientX + 'px';
+      activeTouchClone.style.top = touch.clientY + 'px';
+      
+      // Highlight drop zone
+      document.getElementById('drop-zone').classList.add('dragover');
+    }, { passive: true });
+
+    cardElement.addEventListener('touchmove', (e) => {
+      if (!activeTouchClone) return;
+      const touch = e.touches[0];
+      
+      activeTouchClone.style.left = touch.clientX + 'px';
+      activeTouchClone.style.top = touch.clientY + 'px';
+    }, { passive: true });
+
+    cardElement.addEventListener('touchend', (e) => {
+      if (!activeTouchClone) return;
+      
+      // Check if drop coordinates are inside the drop zone
+      const dropZone = document.getElementById('drop-zone');
+      const rect = dropZone.getBoundingClientRect();
+      const touch = e.changedTouches[0];
+      
+      const insideDropX = touch.clientX >= rect.left && touch.clientX <= rect.right;
+      const insideDropY = touch.clientY >= rect.top && touch.clientY <= rect.bottom;
+      
+      // Remove visual elements
+      activeTouchClone.remove();
+      activeTouchClone = null;
+      dropZone.classList.remove('dragover');
+      
+      if (insideDropX && insideDropY) {
+        handleIngredientDrop(itemData.id);
+      }
+    });
+  }
+
+  // --- Game Flow & Turns ---
+  function startNewGame() {
+    // Stop and reset timer
+    stopTimer();
+    document.getElementById('finish-early-btn').style.display = 'none';
+    document.getElementById('timer').innerText = "00:00:000";
+    document.getElementById('round-counter').innerText = "Round 1 / 12";
+    document.getElementById('assembly-instructions').innerText = "🔊 Listen to the audio and answer the question!";
+    
+    // Clear burger stack
+    burgerStack = [];
+    stackOffsetBottom = 0;
+    document.getElementById('burger-stack').innerHTML = '';
+    
+    // Setup and shuffle quiz questions
+    shuffledQuizzes = [...quizQuestions].sort(() => Math.random() - 0.5);
+    currentRoundIndex = 0;
+    
+    // Initialize UI
+    renderCabinetTray();
+    lockCabinetTray();
+    
+    // Show start screen transition
+    document.getElementById('start-screen').classList.remove('active');
+    document.getElementById('game-screen').classList.add('active');
+    
+    // Small delay, then trigger round 1
+    setTimeout(() => {
+      startTimer();
+      triggerNextQuizRound();
+    }, 600);
+  }
+
+  function lockCabinetTray() {
+    isTrayUnlocked = false;
+    const cabinet = document.getElementById('prep-area');
+    cabinet.className = 'prep-area locked';
+    document.getElementById('assembly-instructions').innerText = "🔊 Click the speaker inside the quiz to start matching!";
+  }
+
+  function unlockCabinetTray() {
+    isTrayUnlocked = true;
+    const cabinet = document.getElementById('prep-area');
+    cabinet.className = 'prep-area unlocked';
+    document.getElementById('assembly-instructions').innerText = "🍔 Drag any ingredient from the cabinet to your plate!";
+  }
+
+  function triggerNextQuizRound() {
+    lockCabinetTray();
+    
+    const targetItem = shuffledQuizzes[currentRoundIndex];
+    document.getElementById('round-counter').innerText = `Round ${currentRoundIndex + 1} / 12`;
+    
+    const optionsGrid = document.getElementById('quiz-options');
+    optionsGrid.innerHTML = '';
+    
+    // Generate distractors
+    let distractors = quizQuestions
+      .filter(q => q.id !== targetItem.id)
+      .map(q => q.name);
+    distractors = distractors.sort(() => Math.random() - 0.5).slice(0, 3);
+    
+    // Merge options & shuffle
+    let opts = [targetItem.name, ...distractors].sort(() => Math.random() - 0.5);
+    
+    opts.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.innerText = opt;
+      btn.onclick = () => checkQuizAnswer(opt, targetItem.name, btn);
+      optionsGrid.appendChild(btn);
+    });
+    
+    // Show Modal
+    document.getElementById('quiz-modal').classList.add('active');
+    
+    // Trigger Speech Prompt after opening modal
+    setTimeout(() => {
+      speak(targetItem.voice);
+    }, 450);
+  }
+
+  function checkQuizAnswer(selected, correct, btnElement) {
+    if (selected === correct) {
+      btnElement.classList.add('correct');
+      playSound('dingSound');
+      
+      // Play Audio Cue: "Now you can pick an ingredient to make your own burger."
+      setTimeout(() => {
+        speak("Now you can pick an ingredient to make your own burger.");
+      }, 500);
+
+      // Close modal and unlock prep tray
+      setTimeout(() => {
+        document.getElementById('quiz-modal').classList.remove('active');
+        unlockCabinetTray();
+      }, 1000);
+    } else {
+      btnElement.classList.add('wrong');
+      speak("Oops! Try again.");
+      setTimeout(() => {
+        btnElement.classList.remove('wrong');
+      }, 800);
+    }
+  }
+
+  // --- Burger Assembly & Stacking System ---
+  function handleIngredientDrop(ingredientId) {
+    if (!isTrayUnlocked) return;
+    
+    const data = selectableIngredients.find(i => i.id === ingredientId);
+    if (!data) return;
+
+    playSound('slapSound');
+
+    // Smart Buns Logic: Check if it's the very first bun (bottom) or subsequent (top bun)
+    let selectedImageFile = data.file;
+    let computedHeight = data.height;
+    let computedOverlap = data.overlap;
+
+    if (ingredientId === 'buns') {
+      if (burgerStack.length === 0) {
+        selectedImageFile = 'bottom_bun.png';
+        computedHeight = 35;
+        computedOverlap = 15;
+      } else {
+        selectedImageFile = 'top_bun.png';
+        computedHeight = 45;
+        computedOverlap = 20;
+      }
+    }
+
+    // Add to stack
+    burgerStack.push({ id: ingredientId, file: selectedImageFile, height: computedHeight });
+
+    // Render Stacking visually
+    const stackContainer = document.getElementById('burger-stack');
+    const img = document.createElement('img');
+    img.src = `assets/${selectedImageFile}`;
+    img.className = 'stacked-img';
+    
+    // Position absolutely relative to bottom
+    img.style.bottom = `${stackOffsetBottom}px`;
+    img.style.zIndex = burgerStack.length + 5;
+    
+    // Width and alignment custom style to look beautiful
+    img.style.width = '78%';
+    
+    stackContainer.appendChild(img);
+
+    // Compute the next offset bottom: (Current bottom + thickness - overlapping margin)
+    stackOffsetBottom += (computedHeight - computedOverlap);
+
+    // Lock Tray
+    lockCabinetTray();
+
+    // If they have 6 or more items, they can click "I am Done"
+    if (burgerStack.length >= 6) {
+      document.getElementById('finish-early-btn').style.display = 'inline-block';
+    }
+
+    // Progress Round
+    currentRoundIndex++;
+    
+    if (currentRoundIndex < 12) {
+      setTimeout(triggerNextQuizRound, 800);
+    } else {
+      // 12 Rounds completed. Stop the timer and complete!
+      stopTimer();
+      setTimeout(finishGourmetGame, 1000);
+    }
+  }
+
+  function finishGourmetGame() {
+    speak("Awesome work, chef! Your gourmet burger is ready!");
+    
+    document.getElementById('input-section').style.display = 'block';
+    document.getElementById('leaderboard-section').style.display = 'none';
+    document.getElementById('leaderboard-modal').classList.add('active');
+    
+    const nameInput = document.getElementById('player-name-input');
+    nameInput.value = '';
+    nameInput.focus();
+  }
+
+  // --- Leaderboard Database Integration ---
+  async function submitFastestTime(name, elapsedMs) {
+    const dbRef = ref(db);
+    const userScoreRef = ref(db, 'leaderboard/' + name);
+    try {
+      const snapshot = await get(child(dbRef, `leaderboard/${name}`));
+      if (snapshot.exists()) {
+        const oldTime = snapshot.val().time;
+        if (elapsedMs < oldTime) {
+          await set(userScoreRef, { name: name, time: elapsedMs });
+        }
+      } else {
+        await set(userScoreRef, { name: name, time: elapsedMs });
+      }
+      fetchTop10Leaderboard();
+    } catch (error) {
+      console.error("Leaderboard DB Error:", error);
+      alert("Database error: " + error.message);
+    }
+  }
+
+  async function fetchTop10Leaderboard() {
+    const dbRef = ref(db);
+    try {
+      const snapshot = await get(child(dbRef, 'leaderboard'));
+      const listContainer = document.getElementById('leaderboard-list');
+      listContainer.innerHTML = '';
+      
+      if (snapshot.exists()) {
+        const data = snapshot.val();
+        let scoresArray = Object.keys(data).map(key => data[key]);
+        scoresArray.sort((a, b) => a.time - b.time);
+        const top10 = scoresArray.slice(0, 10);
+        
+        top10.forEach((score, index) => {
+          let rank = index + 1;
+          let medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+          listContainer.innerHTML += `<div class="leaderboard-item">
+            <span>${medal} ${score.name}</span>
+            <span>${formatTime(score.time)}</span>
+          </div>`;
+        });
+      } else {
+         listContainer.innerHTML = '<div style="text-align:center; padding: 15px; font-weight:700;">Be the first chef to rank!</div>';
+      }
+      
+      document.getElementById('input-section').style.display = 'none';
+      document.getElementById('leaderboard-section').style.display = 'block';
+      
+    } catch (error) {
+      console.error("Leaderboard fetch error:", error);
+    }
+  }
+
+  // --- Desktop Drag and Drop Listeners ---
+  const dropZone = document.getElementById('drop-zone');
+
+  dropZone.addEventListener('dragenter', (e) => {
+    e.preventDefault();
+    if (isTrayUnlocked) dropZone.classList.add('dragover');
+  });
+
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    if (isTrayUnlocked) dropZone.classList.add('dragover');
+  });
+
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('dragover');
+  });
+
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    
+    if (isTrayUnlocked) {
+      const ingredientId = e.dataTransfer.getData('text/plain');
+      if (ingredientId) {
+        handleIngredientDrop(ingredientId);
+      }
+    }
+  });
+
+  // --- Click Events & Controls ---
+  document.getElementById('start-btn').addEventListener('click', startNewGame);
+
+  document.getElementById('finish-early-btn').addEventListener('click', () => {
+    // End game early if they are done
+    stopTimer();
+    document.getElementById('quiz-modal').classList.remove('active');
+    finishGourmetGame();
+  });
+
+  document.getElementById('listen-voice-btn').addEventListener('click', () => {
+    const targetItem = shuffledQuizzes[currentRoundIndex];
+    if (targetItem) {
+      speak(targetItem.voice);
+    }
+  });
+
+  const submitBtn = document.getElementById('submit-score-btn');
+  const nameInput = document.getElementById('player-name-input');
+
+  function handleScoreSubmission() {
+    const name = nameInput.value.trim();
+    if (name) {
+      submitBtn.disabled = true;
+      submitBtn.innerText = "Saving Score...";
+      submitFastestTime(name, finalTimeMs).then(() => {
+        submitBtn.disabled = false;
+        submitBtn.innerText = "Submit Score";
+      });
+    } else {
+      alert("Please enter a Chef Name!");
+      nameInput.focus();
+    }
+  }
+
+  submitBtn.addEventListener('click', handleScoreSubmission);
+  
+  // Hit Enter on Name Input field
+  nameInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleScoreSubmission();
+    }
+  });
+
+  document.getElementById('play-again-btn').addEventListener('click', () => {
+    document.getElementById('leaderboard-modal').classList.remove('active');
+    startNewGame();
+  });
+
+</script>
+
+</body>
+</html>
